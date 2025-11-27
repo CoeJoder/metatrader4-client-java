@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class MT4Client implements AutoCloseable {
+public class MT4Client implements MT4ClientInterface {
 
     private static final Logger LOG = LoggerFactory.getLogger(MT4Client.class);
     private static final int ENABLED = 1;
@@ -179,11 +179,28 @@ public class MT4Client implements AutoCloseable {
      * @throws MT4Exception            If server had an error.
      */
     public List<OHLCV> getOHLCV(String symbol, Timeframe timeframe, long limit, long timeout) throws JsonProcessingException, MT4Exception {
+        return getOHLCV(symbol, timeframe, limit, timeout, 0);
+    }
+
+    /**
+     * Get OHLCV data with offset support for pagination.
+     *
+     * @param symbol    The symbol.
+     * @param timeframe The bar timeframe.
+     * @param limit     The max number of bars to retrieve.
+     * @param timeout   The max time to wait for the data (milliseconds).
+     * @param offset    The starting position (0 = most recent bars).
+     * @return The OHLCV data.
+     * @throws JsonProcessingException If JSON response fails to parse.
+     * @throws MT4Exception            If server had an error.
+     */
+    public List<OHLCV> getOHLCV(String symbol, Timeframe timeframe, long limit, long timeout, long offset) throws JsonProcessingException, MT4Exception {
         ObjectNode request = Request.GET_OHLCV.build()
                 .<ObjectNode>set(SYMBOL, TextNode.valueOf(symbol))
                 .<ObjectNode>set(TIMEFRAME, LongNode.valueOf(timeframe.getMinutes()))
                 .<ObjectNode>set(LIMIT, LongNode.valueOf(limit))
-                .set(TIMEOUT, LongNode.valueOf(timeout));
+                .<ObjectNode>set(TIMEOUT, LongNode.valueOf(timeout))
+                .set("offset", LongNode.valueOf(offset));
 
         return getResponse(request, LIST_OF_OHLCV);
     }
@@ -442,6 +459,14 @@ public class MT4Client implements AutoCloseable {
         LOG.trace("Request: " + strRequest);
         String strResponse = socket.recvStr();
         LOG.trace(strResponse == null ? "Response is empty." : "Response: " + strResponse);
+
+        // Handle null response (timeout or connection error)
+        if (strResponse == null) {
+            throw MT4Exception.Builder.newInstance()
+                    .setMessage("No response from MT4 server (timeout or connection error)")
+                    .build();
+        }
+
         JsonNode response = objectMapper.readTree(strResponse);
 
         // throw exception for any errors

@@ -1,5 +1,6 @@
 package human.coejoder.mt4client;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
@@ -8,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @see <a href="https://book.mql4.com/trading/ordermodify">https://book.mql4.com/trading/ordermodify</a>
  * @see <a href="https://book.mql4.com/appendix/limits">https://book.mql4.com/appendix/limits</a>
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ModifyOrder {
 
     public static class Builder implements OrderStep {
@@ -114,9 +116,9 @@ public class ModifyOrder {
     public final Double sl;
     public final Double tp;
     @JsonProperty("sl_points")
-    public final int slPoints;
+    public final Integer slPoints;
     @JsonProperty("tp_points")
-    public final int tpPoints;
+    public final Integer tpPoints;
 
     private ModifyOrder(Builder builder) {
         this.ticket = builder.ticket;
